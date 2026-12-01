@@ -4,7 +4,9 @@ package com.empresa.service;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.empresa.entity.Almacen;
 import com.empresa.repository.AlmacenRepository;
@@ -30,9 +32,36 @@ public class AlmacenServiceImpl implements AlmacenService {
     // Registrar o actualizar almacen
     @Override
     public Almacen insertaActualizaAlmacen(Almacen obj) {
+
+        if (obj.getNombre() == null ||
+                obj.getNombre().trim().isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El nombre del almacen es obligatorio");
+        }
+
+        String nombre = obj.getNombre().trim();
+        obj.setNombre(nombre);
+
+        boolean existe;
+
+        if (obj.getIdAlmacen() == null) {
+            existe = repository.contarPorNombre(nombre) > 0;
+        } else {
+            existe = repository.contarPorNombreEnOtroAlmacen(
+                    nombre, obj.getIdAlmacen()) > 0;
+        }
+
+        if (existe) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Ya existe un almacen registrado con ese nombre");
+        }
+
         if (obj.getEstado() == null) {
             obj.setEstado("1");
         }
+
         return repository.save(obj);
     }
 
@@ -72,5 +101,4 @@ public class AlmacenServiceImpl implements AlmacenService {
     public List<AlmacenEstadoDTO> cantidadPorEstado() {
         return repository.cantidadPorEstado();
     }
-
 }

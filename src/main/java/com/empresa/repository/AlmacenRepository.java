@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.empresa.entity.Almacen;
 import com.empresa.dto.AlmacenUbicacionDTO;
@@ -12,6 +13,19 @@ import com.empresa.dto.AlmacenTipoDTO;
 import com.empresa.dto.AlmacenEstadoDTO;
 
 public interface AlmacenRepository extends JpaRepository<Almacen, Integer> {
+
+    // Comprobar nombre duplicado en cualquier estado
+    @Query("SELECT COUNT(a) FROM Almacen a " +
+           "WHERE LOWER(TRIM(a.nombre)) = LOWER(TRIM(:nombre))")
+    long contarPorNombre(@Param("nombre") String nombre);
+
+    // Al actualizar, excluir el propio almacen
+    @Query("SELECT COUNT(a) FROM Almacen a " +
+           "WHERE LOWER(TRIM(a.nombre)) = LOWER(TRIM(:nombre)) " +
+           "AND a.idAlmacen <> :id")
+    long contarPorNombreEnOtroAlmacen(
+            @Param("nombre") String nombre,
+            @Param("id") Integer id);
 
     // Consulta dinamica por Nombre y Tipo
     @Query("SELECT a FROM Almacen a WHERE " +
@@ -45,5 +59,4 @@ public interface AlmacenRepository extends JpaRepository<Almacen, Integer> {
            "FROM Almacen a " +
            "GROUP BY a.estado")
     public List<AlmacenEstadoDTO> cantidadPorEstado();
-
 }
